@@ -490,3 +490,59 @@ export const FEATS_2024: Feat[] = [
 ];
 
 FEATS.push(...FEATS_2024);
+
+// ───────── Talentos de um personagem ─────────
+
+const normFeat = (s: string) =>
+  s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+
+const FEAT_BY_NAME = new Map<string, Feat>();
+for (const ft of FEATS) {
+  FEAT_BY_NAME.set(normFeat(ft.name), ft);
+  FEAT_BY_NAME.set(normFeat(ft.id), ft);
+}
+
+/** Busca um talento pelo nome ou id, ignorando acentos e caixa. */
+export function findFeat(nameOrId: string): Feat | undefined {
+  return FEAT_BY_NAME.get(normFeat(nameOrId));
+}
+
+export interface CharacterFeat {
+  /** Texto original salvo em `chosenFeatures`. */
+  raw: string;
+  /** Nome exibido (o do compêndio, se reconhecido). */
+  name: string;
+  /** Nível em que foi obtido, se registrado ("Nv 4: Talento — Alerta"). */
+  level?: number;
+  /** Entrada do compêndio, se o nome bater. */
+  feat?: Feat;
+}
+
+const FEAT_ENTRY_RE = /^(?:nv\.?\s*(\d+)\s*:\s*)?talento\s*[—–:-]\s*(.+)$/i;
+
+/**
+ * Extrai os talentos de um personagem a partir de `chosenFeatures`.
+ * Reconhece entradas "Nv N: Talento — Nome" / "Talento: Nome" e também nomes
+ * soltos que batem exatamente com um talento do compêndio.
+ */
+export function characterFeats(chosenFeatures: readonly string[] | undefined | null): CharacterFeat[] {
+  const out: CharacterFeat[] = [];
+  for (const raw of chosenFeatures ?? []) {
+    if (typeof raw !== "string" || !raw.trim()) continue;
+    const m = raw.trim().match(FEAT_ENTRY_RE);
+    if (m) {
+      const name = m[2]!.trim();
+      const feat = findFeat(name);
+      out.push({ raw, name: feat?.name ?? name, level: m[1] ? Number(m[1]) : undefined, feat });
+      continue;
+    }
+    const feat = findFeat(raw);
+    if (feat) out.push({ raw, name: feat.name, feat });
+  }
+  return out;
+}
+
+/** Texto a salvar em `chosenFeatures` para registrar um talento. */
+export function featEntry(name: string, level?: number): string {
+  return level ? `Nv ${level}: Talento — ${name}` : `Talento — ${name}`;
+}

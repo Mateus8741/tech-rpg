@@ -1,12 +1,13 @@
 'use client';
 
-import { ChevronRight } from 'lucide-react';
-import { ACTION_COST_LABEL, featureActionCost, getBackground, getClass, getRace, type ActionCost } from '@repo/rules';
+import { useState } from 'react';
+import { ChevronRight, Plus, Trash2 } from 'lucide-react';
+import { ACTION_COST_LABEL, FEATS, characterFeats, featEntry, featureActionCost, getBackground, getClass, getRace, type ActionCost } from '@repo/rules';
 import { useEntry, type EntryRef } from '@/components/entries';
 import { getSheet } from '@/lib/sheet';
 import { cn } from '@/lib/utils';
 import type { CharacterApi } from './useCharacter';
-import { Panel, selectCls } from './ui';
+import { GhostButton, Panel, selectCls } from './ui';
 
 interface Item { name: string; description: string; tag?: string; ref: EntryRef }
 
@@ -40,10 +41,15 @@ function FeatureRow({ item }: { item: Item }) {
   );
 }
 
+const FEAT_SOURCES = [...new Set(FEATS.map((f) => f.source))];
+
 export default function FeaturesTab({ api }: { api: CharacterApi }) {
   const c = api.character!;
   const sheet = getSheet(c);
   const openEntry = useEntry();
+  const [newFeat, setNewFeat] = useState('');
+  const feats = characterFeats(sheet.chosenFeatures);
+  const featRaws = new Set(feats.map((f) => f.raw));
   const race = getRace(sheet.raceId);
   const subrace = race?.subraces.find((s) => s.id === sheet.subraceId);
   const cls = getClass(sheet.classId);
@@ -67,7 +73,7 @@ export default function FeaturesTab({ api }: { api: CharacterApi }) {
     {
       title: 'Outras características',
       items: [
-        ...sheet.chosenFeatures.map((n) => {
+        ...sheet.chosenFeatures.filter((n) => !featRaws.has(n)).map((n) => {
           const description = 'Escolha registrada na criação do personagem.';
           return { name: n, description, ref: { kind: 'custom', title: n, body: description, tag: 'Escolha' } as EntryRef };
         }),
@@ -106,6 +112,53 @@ export default function FeaturesTab({ api }: { api: CharacterApi }) {
           )}
         </Panel>
       )}
+
+      <Panel title="Talentos">
+        {feats.length === 0 ? (
+          <p className="mb-3 text-xs text-ink-muted">Nenhum talento ainda. Eles vêm do aumento de nível ou podem ser adicionados abaixo.</p>
+        ) : (
+          <div className="mb-3 space-y-2">
+            {feats.map((f, i) => {
+              const description = f.feat?.description ?? 'Talento personalizado';
+              const ref: EntryRef = f.feat
+                ? { kind: 'feat', id: f.feat.id }
+                : { kind: 'custom', title: f.name, body: description, tag: 'Talento' };
+              const sub = f.feat ? [f.feat.source, f.feat.category].filter(Boolean).join(' · ') : '';
+              return (
+                <div key={`${f.raw}-${i}`} className="flex items-center gap-1">
+                  <div className="min-w-0 flex-1">
+                    <FeatureRow item={{ name: f.name, description: sub ? `${sub} — ${description}` : description, tag: f.level ? `Nv ${f.level}` : undefined, ref }} />
+                  </div>
+                  <button
+                    type="button" aria-label={`Remover talento ${f.name}`} title="Remover talento"
+                    onClick={() => api.patchSheet({ chosenFeatures: sheet.chosenFeatures.filter((x) => x !== f.raw) }, { immediate: true })}
+                    className="shrink-0 rounded-md p-1.5 text-ink-faint outline-none hover:bg-red-500/10 hover:text-red-400 focus-visible:ring-2 focus-visible:ring-indigo/70"
+                  ><Trash2 className="h-4 w-4" aria-hidden /></button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+        <div className="flex gap-2">
+          <select value={newFeat} aria-label="Adicionar talento" className={selectCls} onChange={(e) => setNewFeat(e.target.value)}>
+            <option value="">Escolher talento…</option>
+            {FEAT_SOURCES.map((src) => (
+              <optgroup key={src} label={src}>
+                {FEATS.filter((f) => f.source === src).map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+              </optgroup>
+            ))}
+          </select>
+          <GhostButton
+            disabled={!newFeat}
+            onClick={() => {
+              const feat = FEATS.find((f) => f.id === newFeat);
+              if (!feat) return;
+              api.patchSheet({ chosenFeatures: [...sheet.chosenFeatures, featEntry(feat.name)] }, { immediate: true });
+              setNewFeat('');
+            }}
+          ><Plus className="h-3.5 w-3.5" aria-hidden /> Adicionar</GhostButton>
+        </div>
+      </Panel>
 
       {groups.map((g) => g.items.length > 0 && (
         <Panel key={g.title} title={g.title}>

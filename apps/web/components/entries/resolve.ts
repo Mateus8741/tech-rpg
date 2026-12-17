@@ -1,7 +1,7 @@
 // Transforma uma EntryRef no conteúdo do painel. Puro: só depende de @repo/rules.
 import {
   ACTION_COST_LABEL, ARMOR, BACKGROUNDS, COMBAT_ACTIONS, CONDITIONS, GEAR, RULE_SECTIONS, WEAPONS,
-  featureActionCost, getBackground, getClass, getRace, getSpell,
+  featureActionCost, findFeat, getBackground, getClass, getRace, getSpell,
 } from '@repo/rules';
 import type { EntryRef, ResolvedEntry } from './types';
 
@@ -135,6 +135,19 @@ export function resolveEntry(ref: EntryRef): ResolvedEntry | null {
     case 'rule': {
       const r = RULE_SECTIONS.find((x) => x.id === ref.id);
       return r ? { title: r.title, tag: 'Regra', meta: [], body: r.body.join('\n\n'), href: '/regras' } : null;
+    }
+    case 'feat': {
+      const f = findFeat(ref.id);
+      if (!f) return null;
+      return {
+        title: f.name, tag: 'Talento', href: `/compendio/talentos/${f.id}`,
+        meta: [
+          { label: 'Fonte', value: f.source },
+          ...(f.category ? [{ label: 'Categoria', value: f.category }] : []),
+          { label: 'Pré-requisito', value: f.prerequisite ?? 'Nenhum' },
+        ],
+        body: [f.description, ...f.benefits.map((b) => `• ${b}`)].join('\n\n'),
+      };
     }
     case 'custom':
       return { title: ref.title, tag: ref.tag ?? 'Anotação', meta: [], body: ref.body };

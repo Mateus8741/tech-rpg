@@ -2,7 +2,7 @@
 // Desenha o modelo impresso (612x792 pt) e escreve os dados por cima; 1 pt = largura / 612.
 import { useState, type ReactNode } from 'react';
 import { Image, Pressable, ScrollView, Text, useWindowDimensions, View, type TextStyle } from 'react-native';
-import { ABILITIES, abilityModifier, getBackground, getClass, getRace, getSpell, type Spell } from '@repo/rules';
+import { ABILITIES, characterFeats, abilityModifier, getBackground, getClass, getRace, getSpell, type Spell } from '@repo/rules';
 
 import type { Character } from '@/lib/api';
 import { derivedStats, getSheet, scoreOf } from '../sheet';
@@ -160,13 +160,15 @@ export function PaperSheet({ c }: { c: Character }) {
     ...(c.inventory ?? []).map((it) => ({ label: `${it.quantity > 1 ? `${it.quantity} ` : ''}${it.name}`, quantity: it.quantity, equipped: undefined as boolean | undefined })),
   ].filter((l) => l.label.trim());
   const equipLines = equipItems.map((e) => e.label);
+  const featRaws = new Set(characterFeats(sheet.chosenFeatures).map((f) => f.raw));
   const featureItems: FeatureItem[] = [
     ...(cls?.features ?? []).filter((f) => f.level <= c.level).map((f) => ({ name: f.name, description: f.description, source: `Classe · ${cls?.name}`, level: f.level })),
     ...(sub?.features ?? []).filter((f) => f.level <= c.level).map((f) => ({ name: f.name, description: f.description, source: `Subclasse · ${sub?.name}`, level: f.level })),
     ...(race?.traits ?? []).map((t) => ({ name: t.name, description: t.description, source: `Raça · ${race?.name}` })),
     ...(subrace?.traits ?? []).map((t) => ({ name: t.name, description: t.description, source: `Sub-raça · ${subrace?.name}` })),
     ...(bg ? [{ name: bg.feature.name, description: bg.feature.description, source: `Antecedente · ${bg.name}` }] : []),
-    ...sheet.chosenFeatures.filter((f) => f.trim()).map((f) => ({ name: f, description: '', source: 'Escolha do personagem' })),
+    ...characterFeats(sheet.chosenFeatures).map((f) => ({ name: f.name, description: f.feat?.description ?? '', source: 'Talento', level: f.level })),
+    ...sheet.chosenFeatures.filter((f) => f.trim() && !featRaws.has(f)).map((f) => ({ name: f, description: '', source: 'Escolha do personagem' })),
     ...(Array.isArray(c.features) ? c.features : [])
       .filter((f) => f && typeof f === 'object' && 'name' in f)
       .map((f: { name: string; description?: string }) => ({ name: f.name, description: f.description ?? '', source: 'Característica adicional' })),

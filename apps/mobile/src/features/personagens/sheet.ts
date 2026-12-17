@@ -1,7 +1,7 @@
 // Porte enxuto de apps/web/lib/sheet.ts: dados de ficha em Character.customData.sheet
 // e estatísticas derivadas. Conjuração SEMPRE via activeSpellcasting (subclasses conjuradoras).
 import {
-  ABILITIES, SKILLS, CLASSES, abilityModifier, getClass, getRace, getSpell, proficiencyBonus, spellSlotsFor,
+  ABILITIES, characterFeats, SKILLS, CLASSES, abilityModifier, getClass, getRace, getSpell, proficiencyBonus, spellSlotsFor,
   type AbilityKey, type SkillKey, type Spell, type SpellcastingInfo, type Subclass,
 } from '@repo/rules';
 
@@ -141,10 +141,22 @@ export function featureGroups(c: Character): { title: string; items: { name: str
   const subrace = race?.subraces.find((s) => s.id === sheet.subraceId);
   const cls = getClass(sheet.classId);
   const sub = cls?.subclasses.find((s) => s.id === sheet.subclassId);
+  const feats = characterFeats(sheet.chosenFeatures);
+  const featRaws = new Set(feats.map((f) => f.raw));
   const extra = (Array.isArray(c.features) ? c.features : [])
     .filter((f): f is { name: string; description?: string } => !!f && typeof f === 'object' && typeof f.name === 'string')
     .map((f) => ({ name: f.name, description: f.description ?? '' }));
   return [
+    {
+      title: 'Talentos',
+      items: feats.map((f) => {
+        const d = f.feat;
+        const body = d
+          ? [d.description, d.prerequisite ? `Pré-requisito: ${d.prerequisite}` : '', d.benefits.map((b) => `• ${b}`).join('\n')].filter(Boolean).join('\n\n')
+          : 'Talento personalizado.';
+        return { name: f.name, description: body, tag: f.level ? `Nv ${f.level}` : undefined };
+      }),
+    },
     { title: `Raça${race ? ` · ${race.name}` : ''}`, items: [...(race?.traits ?? []), ...(subrace?.traits ?? [])] },
     {
       title: `Classe${cls ? ` · ${cls.name}` : ''}`,
@@ -156,7 +168,7 @@ export function featureGroups(c: Character): { title: string; items: { name: str
     },
     {
       title: 'Outras características',
-      items: [...sheet.chosenFeatures.map((n) => ({ name: n, description: 'Escolha registrada na criação do personagem.' })), ...extra],
+      items: [...sheet.chosenFeatures.filter((n) => !featRaws.has(n)).map((n) => ({ name: n, description: 'Escolha registrada na criação do personagem.' })), ...extra],
     },
   ].filter((g) => g.items.length > 0);
 }

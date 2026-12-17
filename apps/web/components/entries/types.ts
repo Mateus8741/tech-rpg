@@ -14,6 +14,7 @@ export type EntryRef =
   | { kind: 'gear'; name: string }
   | { kind: 'action'; id: string }
   | { kind: 'rule'; id: string }
+  | { kind: 'feat'; id: string }
   /** Texto livre: característica digitada à mão, item sem correspondência etc. */
   | { kind: 'custom'; title: string; body: string; tag?: string };
 
