@@ -221,7 +221,8 @@ export const FEATS: Feat[] = [
 
   // ───────── Guia de Xanathar para Todas as Coisas ─────────
   f("sorte-abundante", "Sorte Abundante", XGE, "Sua sorte halfling é lendária.", [
-    "Quando um aliado a até 9 m falha em jogada de d20, você pode usar sua reação para que ele jogue novamente (use o novo resultado).",
+    "Quando um aliado que você vê a até 9 m tira 1 no d20 de uma jogada de ataque, teste de habilidade ou salvaguarda, você pode usar sua reação para que ele jogue novamente (ele deve usar o novo resultado).",
+    "Depois de usar este talento, você não pode usar seu traço racial Sortudo até o fim do seu próximo turno.",
   ], "Halfling"),
   f("medo-de-dragao", "Medo de Dragão", XGE, "Sua herança dracônica impõe pavor.", [
     "Aumente Força, Constituição ou Carisma em 1.",
